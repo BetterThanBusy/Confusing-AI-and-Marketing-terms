@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The AI Search Working Session — Better Than Busy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E9DCC9; --card:#DFCFB8; --card2:#E4D6C1; --line:#C9B49A;
+  --wine:#6A1B2A; --wine-d:#45101C; --wine-l:#8B3145;
+  --ink:#2E1F1B; --ink-m:#685046; --cream:#F7F0E5; --brass:#A8802C;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;
+     line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px}
+
+/* ---------- header ---------- */
+header{background:var(--wine);color:var(--cream);border-bottom:4px solid var(--brass);padding:34px 0 26px}
+.eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.15em;color:var(--brass);margin:0 0 10px}
+h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:clamp(2rem,6vw,3.1rem);
+   line-height:1.05;margin:0 0 10px}
+header p{margin:0;color:#D9C2BE;font-size:.98rem;max-width:56ch}
+.saved{display:inline-flex;align-items:center;gap:7px;margin-top:14px;font-size:.78rem;
+       color:#D9C2BE;background:rgba(0,0,0,.18);padding:5px 12px;border-radius:99px}
+.dot{width:7px;height:7px;border-radius:99px;background:var(--brass)}
+
+/* ---------- rail ---------- */
+.rail{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line);
+      box-shadow:0 6px 14px -12px rgba(46,31,27,.6)}
+.rail-inner{display:flex;gap:6px;overflow-x:auto;padding:10px 20px;max-width:900px;margin:0 auto;
+            scrollbar-width:thin}
+.rail-inner::-webkit-scrollbar{height:4px}
+.rail-inner::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink-m);
+     border-radius:99px;padding:6px 13px;font:inherit;font-size:.78rem;font-weight:600;
+     cursor:pointer;white-space:nowrap;position:relative;transition:background .15s,color .15s}
+.tab[aria-selected="true"]{background:var(--wine);border-color:var(--wine);color:var(--cream)}
+.tab.done::after{content:"";position:absolute;top:4px;right:5px;width:6px;height:6px;
+                 border-radius:99px;background:var(--brass)}
+.tab:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* ---------- slide ---------- */
+main{padding:26px 0 40px}
+.slide{display:none;animation:fade .28s ease}
+.slide.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.count{font-size:.72rem;font-weight:700;letter-spacing:.13em;color:var(--brass);margin:0 0 8px}
+.slide h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:clamp(1.7rem,5vw,2.5rem);
+          line-height:1.1;margin:0 0 4px}
+.full{font-size:.8rem;font-weight:700;letter-spacing:.09em;color:var(--wine);text-transform:uppercase;
+      margin:0 0 14px}
+.def{font-size:1.08rem;margin:0 0 16px;max-width:64ch}
+.flag{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:600;
+      border:1px solid var(--wine);color:var(--wine);border-radius:99px;padding:4px 12px;margin-bottom:20px}
+.flag.warn{border-color:var(--brass);color:#7d5e18;background:rgba(168,128,44,.12)}
+
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+@media(max-width:640px){.pair{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.box h3{font-size:.7rem;font-weight:700;letter-spacing:.12em;color:var(--brass);
+        margin:0 0 8px;text-transform:uppercase}
+.box p{margin:0;font-size:.94rem}
+.box ul{margin:0;padding-left:17px;font-size:.94rem}
+.box li{margin-bottom:5px}
+.box li::marker{color:var(--wine)}
+
+/* ---------- accordions ---------- */
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;
+        overflow:hidden}
+details[open]{border-color:var(--wine)}
+summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:12px;
+        font-weight:600;font-size:.98rem}
+summary::-webkit-details-marker{display:none}
+summary:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+.mark{flex:0 0 auto;width:24px;height:24px;border-radius:6px;background:var(--wine);color:var(--cream);
+      display:grid;place-items:center;font-size:.9rem;transition:transform .2s}
+details[open] .mark{transform:rotate(45deg)}
+.dbody{padding:0 16px 16px 52px;font-size:.95rem}
+@media(max-width:640px){.dbody{padding-left:16px}}
+.dbody ol,.dbody ul{margin:0;padding-left:18px}
+.dbody li{margin-bottom:8px}
+.dbody li::marker{color:var(--wine);font-weight:700}
+.eg{background:rgba(106,27,42,.07);border-left:3px solid var(--wine);padding:11px 14px;
+    border-radius:0 8px 8px 0;margin-top:12px;font-size:.92rem}
+.eg b{color:var(--wine)}
+code{background:rgba(46,31,27,.09);padding:1px 5px;border-radius:4px;font-size:.86em}
+
+/* ---------- checklist ---------- */
+.work{background:var(--card2);border:1px solid var(--wine);border-radius:10px;padding:16px;margin-top:18px}
+.work h3{font-size:.7rem;font-weight:700;letter-spacing:.12em;color:var(--wine);margin:0 0 4px;
+         text-transform:uppercase}
+.work .sub{font-size:.86rem;color:var(--ink-m);margin:0 0 12px}
+.work label{display:flex;gap:11px;align-items:flex-start;font-size:.94rem;padding:6px 0;cursor:pointer}
+.work input[type=checkbox]{margin-top:4px;width:17px;height:17px;accent-color:var(--wine);flex:0 0 auto}
+.work input:checked + span{color:var(--ink-m);text-decoration:line-through}
+textarea{width:100%;margin-top:12px;background:var(--paper);border:1px solid var(--line);
+         border-radius:8px;padding:11px 12px;font:inherit;font-size:.93rem;color:var(--ink);
+         resize:vertical;min-height:76px}
+textarea:focus{outline:2px solid var(--wine);outline-offset:-1px}
+.tlabel{font-size:.7rem;font-weight:700;letter-spacing:.1em;color:var(--brass);
+        text-transform:uppercase;margin:14px 0 0}
+
+/* ---------- nav ---------- */
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:24px}
+.btn{border:1px solid var(--wine);background:none;color:var(--wine);border-radius:99px;
+     padding:9px 18px;font:inherit;font-weight:600;font-size:.9rem;cursor:pointer}
+.btn:hover{background:rgba(106,27,42,.08)}
+.btn.solid{background:var(--wine);color:var(--cream)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* ---------- score ---------- */
+.score{position:sticky;bottom:12px;background:var(--wine);color:var(--cream);border-radius:12px;
+       padding:14px 18px;margin:26px 0 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+       box-shadow:0 10px 26px -14px rgba(69,16,28,.9)}
+.score .n{font-family:'DM Serif Display',serif;font-size:1.9rem;line-height:1}
+.score p{margin:0;font-size:.87rem;color:#E4CFCB;flex:1;min-width:170px}
+.bar{height:5px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;width:100%}
+.bar i{display:block;height:100%;width:0;background:var(--brass);transition:width .35s ease}
+.score button{background:none;border:1px solid rgba(255,255,255,.42);color:var(--cream);
+              border-radius:99px;padding:6px 13px;font:inherit;font-size:.78rem;cursor:pointer}
+.score button:hover{background:rgba(255,255,255,.12)}
+
+footer{border-top:1px solid var(--line);margin-top:34px;padding:16px 0 50px;display:flex;
+       justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.84rem;color:var(--ink-m)}
+footer b{color:var(--wine);letter-spacing:.06em}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="eyebrow">A WORKING SESSION · NOT A GLOSSARY</p>
+    <h1>Make your company<br>AI-search visible</h1>
+    <p>Twelve terms people keep mixing up, what each one actually asks of you, and a checklist you can work through with your own site open in the next tab.</p>
+    <div class="saved"><span class="dot"></span><span id="saveState">Your progress saves automatically</span></div>
+  </div>
+</header>
+
+<div class="rail"><div class="rail-inner" id="rail" role="tablist"></div></div>
+
+<div class="wrap">
+  <main id="slides"></main>
+
+  <div class="score">
+    <span class="n" id="num">0</span>
+    <p id="msg">Nothing ticked yet. Work top to bottom — the later layers depend on the earlier ones.</p>
+    <div class="bar"><i id="fill"></i></div>
+    <button id="copy">Copy my audit</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <footer>
+    <span><b>BETTER THAN BUSY</b></span>
+    <span>Layers, not replacements. Re-run this quarterly.</span>
+  </footer>
+</div>
+
+<script>
+/* ============ content ============ */
+const T = [
+{
+ k:"stack", tab:"Start here", h:"SEO / AEO / GEO", full:"The umbrella confusion",
+ def:"They sound like variants of one thing. They aren't. They optimise for three different surfaces, and each one has a different definition of winning.",
+ flag:"[Certain] All three are real and all three still matter",
+ opt:"<b>SEO</b> optimises for rankings. <b>AEO</b> optimises for being the extracted answer. <b>GEO</b> optimises for being cited inside a generated answer.",
+ where:["SEO: the classic list of blue links","AEO: snippets, People Also Ask, voice, AI Overviews","GEO: ChatGPT, Perplexity, Gemini, Claude, Google AI Mode"],
+ acc:[
+  {t:"How to tell which one a problem belongs to",b:"<ol><li><b>Nobody finds us at all.</b> That's SEO. You have a crawl, intent-match or authority problem.</li><li><b>We rank but the answer box shows someone else.</b> That's AEO. Your content is right but not extractable.</li><li><b>ChatGPT recommends competitors when asked about our category.</b> That's GEO. You aren't present where the model samples.</li><li><b>The model describes us wrong.</b> That's an entity problem, not any of the three.</li></ol>",
+   eg:"<b>Test it in 5 minutes:</b> search your top query in Google, then ask the same question in ChatGPT and Perplexity. Where you're absent tells you which layer to work on."},
+  {t:"Why the order matters",b:"<p>These stack. An LLM can't cite a page it can't crawl, and it rarely lifts a paragraph that isn't already written as an answer. Teams that skip to GEO because it's the fashionable one usually find the fix was AEO all along.</p><ul><li>Crawlable and relevant → SEO</li><li>Extractable and direct → AEO</li><li>Quotable and corroborated → GEO</li></ul>"}
+ ],
+ checks:["Run the 5-minute test above and note where you're missing","Assign each visibility complaint to one layer, not 'AI stuff'","Agree internally that these are layers, not a replacement sequence"],
+ prompt:"Which layer is your actual gap? Write the evidence, not the guess."
+},
+{
+ k:"seo", tab:"SEO", h:"SEO", full:"Search Engine Optimization",
+ def:"Optimising so a page ranks in traditional search results and a human clicks through to your site.",
+ flag:"[Certain] Still the largest single source of qualified traffic for most sites",
+ opt:"Rankings, clicks, and organic sessions. The unit of success is a position.",
+ where:["Google and Bing results pages","Internal site search and any ranked-list surface","The substrate every other layer sits on"],
+ acc:[
+  {t:"How to do it",b:"<ol><li><b>One page, one intent.</b> Four pages competing for the same query means none of them wins. Merge or differentiate.</li><li><b>Fix crawlability before content.</b> Sitemap submitted, no orphan pages, no accidental noindex, clean URLs.</li><li><b>Earn links from sites that already rank</b> for your topic. Relevance beats raw domain authority.</li><li><b>Keep Core Web Vitals green.</b> Between two equally good pages, the fast one wins.</li><li><b>Refresh decaying pages before writing new ones.</b> Updating a page that ranked 8th is cheaper than a new page that ranks nowhere.</li></ol>",
+   eg:"<b>Example:</b> a page ranking 11th for a query with 2,000 monthly searches is worth more effort than a brand-new page on an untested topic. Find these in Search Console: position 8–20, high impressions, low CTR."},
+  {t:"Where it applies — and where it doesn't",b:"<p>SEO still applies wherever a user is willing to click. It applies less where the answer is short and factual, because those queries increasingly resolve without a click. If your whole content strategy is short factual answers, your traffic will fall no matter how well you rank.</p>"},
+  {t:"How to measure",b:"<ul><li>Rankings for a fixed priority keyword set</li><li>Organic sessions, segmented by landing page</li><li>Click-through rate by query — falling CTR at stable position means an answer box took your click</li></ul>"}
+ ],
+ checks:["No two pages competing for the same primary intent","Sitemap submitted and free of errors","Core Web Vitals passing on templates, not just the homepage","Top 10 pages reviewed within the last 6 months","A refresh queue exists and is prioritised above net-new"],
+ prompt:"Name your three highest-impression, lowest-CTR pages. Those are your first fixes."
+},
+{
+ k:"aeo", tab:"AEO", h:"AEO", full:"Answer Engine Optimization",
+ def:"Structuring content so an engine can lift a concise, authoritative answer straight out of it — whether or not anyone clicks.",
+ flag:"[Likely] The best effort-to-return ratio available right now",
+ opt:"Being the extracted answer. The unit of success is an appearance, not a click.",
+ where:["Featured snippets and People Also Ask","Voice assistants","Google AI Overviews and answer panels"],
+ acc:[
+  {t:"How to make your company AEO-friendly",b:"<ol><li><b>Build a question inventory.</b> Pull from Search Console queries, People Also Ask, your support tickets and your sales call notes. Sales objections are the highest-value questions you own.</li><li><b>Write headings as the question a human types.</b> \"How much does X cost?\" outperforms \"Pricing\".</li><li><b>Answer first, context second.</b> A direct 40–80 word answer immediately under the heading, then the nuance. Engines lift the first coherent block.</li><li><b>Use extractable formats.</b> Tables for comparisons, ordered lists for processes, definition sentences for concepts.</li><li><b>One question per section.</b> A section answering three things gets extracted for none of them.</li><li><b>Add FAQPage and HowTo schema</b> that matches the visible text exactly.</li></ol>",
+   eg:"<b>Example structure:</b><br><code>H2: What is answer engine optimization?</code><br>Then: \"Answer engine optimization is the practice of structuring content so search and AI systems can extract a direct answer from it. Unlike traditional SEO, which competes for a ranked position, AEO competes for the answer slot itself — which means the format of your content matters as much as its quality.\" <em>(52 words, self-contained, no pronoun dependencies.)</em>"},
+  {t:"The mistake almost everyone makes",b:"<p>Burying the answer under a warm-up paragraph. If your section opens with \"In today's fast-moving landscape, businesses are increasingly...\" there is nothing extractable in the first block, so you lose the slot to whoever answered plainly.</p><p>Second most common: pronoun dependency. \"It works by...\" is useless out of context. Every answer paragraph must survive being ripped out of the page and read alone.</p>"},
+  {t:"How to measure",b:"<ul><li>Impressions rising while clicks stay flat is usually a <em>win</em> here, not a loss</li><li>Track which queries return an answer box and whether it's yours</li><li>Count how many priority pages have a compliant answer-first block — that's the leading indicator</li></ul>"}
+ ],
+ checks:["Question inventory built from real sources, not keyword tools","Question-shaped H2s on all priority pages","Direct answer in the first 40–80 words of each section","Every answer paragraph survives being read out of context","FAQPage or HowTo schema validated and matching visible text","At least one comparison table per commercial page"],
+ prompt:"Paste your worst opening paragraph here and rewrite it answer-first."
+},
+{
+ k:"geo", tab:"GEO", h:"GEO", full:"Generative Engine Optimization",
+ def:"Getting your brand named and linked inside the synthesised answer an LLM writes — assembled from your site, your competitors, Reddit, YouTube and a few trade publications.",
+ flag:"[Likely] Real, but the vendor hype runs well ahead of the evidence",
+ opt:"Citations and recommendations. The unit of success is a mention inside someone else's paragraph.",
+ where:["ChatGPT, Perplexity, Gemini, Claude, Copilot","Google AI Mode","Any surface where a model writes prose instead of listing links"],
+ acc:[
+  {t:"How to make your company GEO-friendly",b:"<ol><li><b>Publish things worth quoting.</b> Original data, named statistics with dates, frameworks with names, benchmarks. Models reach for attributable claims.</li><li><b>Attribute everything.</b> Cite your own sources visibly. Content that looks sourced gets treated as sourceable.</li><li><b>Get mentioned where you don't control the page.</b> This is the part most teams skip and it's the largest share of the work. Trade publications, comparison sites, podcasts, Reddit threads, YouTube reviews.</li><li><b>Be consistent about what you are.</b> If three sites describe your category differently, the model picks one and it may not be yours.</li><li><b>Do not publish 100 thin articles.</b> Volume strategies have little measurable effect on generative surfaces. Ten well-structured, sourced, entity-rich pieces beat a hundred keyword pages.</li></ol>",
+   eg:"<b>Example:</b> \"Our 2026 survey of 400 operations managers found 63% run manual reconciliation weekly\" is citable. \"Many companies still reconcile manually\" is not. The first can appear in an AI answer with your name attached; the second cannot."},
+  {t:"Why GEO is mostly a third-party game",b:"<p>SEO was a first-party game — you controlled the page, you controlled the outcome. Generative answers are assembled from many sources at once, most of which you don't own. That flips the work: less on-page tuning, more earned presence and consistent representation across the wider web.</p><p>Practical consequence: your PR, community and partnerships budget is now part of your search budget. If those sit in different teams with different goals, that's the structural problem to fix first.</p>"},
+  {t:"How to measure without buying a tool",b:"<ol><li>Write 20 prompts a real buyer would ask in your category. Fix the wording.</li><li>Run all 20 across ChatGPT, Perplexity, Gemini and Google AI Mode. Same day, logged out.</li><li>Log: were you mentioned, were you linked, were you described correctly, who else appeared.</li><li>Repeat monthly with identical wording. The trend is the metric; a single run is noise.</li></ol>",
+   eg:"<b>Note:</b> generative answers vary between runs even with identical prompts. Never read one output as a result — you need the same prompt set over months before a change means anything."}
+ ],
+ checks:["Every priority page carries at least one dated, sourced statistic","Original data or a named framework published in the last 12 months","Fixed 20-prompt tracking set written down","First monthly citation run logged","At least one earned third-party mention this quarter","Nobody is being paid to publish thin volume content"],
+ prompt:"What could you publish that a model would have a reason to quote? Be specific."
+},
+{
+ k:"entity", tab:"Entity", h:"Entity Optimization", full:"Entities & knowledge graph signals",
+ def:"Making sure machines know what you <em>are</em> — a company, a person, a product with defined relationships — not just what your pages say.",
+ flag:"[Certain] Underrated, mostly free, and it silently caps every other layer",
+ opt:"Recognition and disambiguation. The unit of success is being correctly understood without a page in front of the model.",
+ where:["Knowledge panels and brand queries","What a model answers when asked \u201cwho is X\u201d cold","Every layer downstream — weak entity, weak citations"],
+ acc:[
+  {t:"How to do it",b:"<ol><li><b>Freeze your description.</b> One name, one category sentence, one boilerplate. Use it identically on your site, LinkedIn, Crunchbase, directories, press releases and speaker bios.</li><li><b>Add Organization and Person schema</b> with <code>sameAs</code> pointing at every profile you control. This is how you tell a machine that these scattered profiles are one entity.</li><li><b>Claim the obvious profiles</b> and finish them. Half-empty profiles are contradictory data.</li><li><b>Earn co-mentions</b> with other recognised entities in your niche — being named alongside known players is how a new entity gets placed on the map.</li><li><b>Real author bios</b> with credentials on every article. \"Admin\" is an entity signal, just a bad one.</li><li><b>Wikidata</b> if you legitimately qualify. Don't manufacture notability; it gets reverted and it's a bad look.</li></ol>",
+   eg:"<b>The 10-minute audit:</b> ask ChatGPT, Perplexity, Gemini and Claude \u201cwho is [your company]\u201d and \u201cwhat does [your company] do\u201d. Log every error. That list is your backlog, ordered by how badly it misrepresents you."},
+  {t:"Why this caps everything else",b:"<p>If a model isn't confident about what you are, it won't confidently recommend you. You can have perfect answer-first content and still be invisible in generated answers because the system has three conflicting descriptions of your company and hedges by naming someone else.</p><p>This is also the cheapest layer to fix. It's mostly copy-paste consistency and an afternoon of profile cleanup.</p>"}
+ ],
+ checks:["One frozen name, category sentence and boilerplate agreed","Identical description live across all owned profiles","Organization or Person schema with sameAs deployed","Named author bios with real credentials on articles","Cold brand-check run across 4 models and errors logged","Top 3 entity errors assigned to someone"],
+ prompt:"What did the models get wrong about you? Paste the worst answer here."
+},
+{
+ k:"schema", tab:"Schema", h:"Structured Data", full:"Schema markup for AEO & GEO",
+ def:"Machine-readable labels in your page source that state what a thing is, so a system doesn't have to infer it from your layout.",
+ flag:"[Certain] Necessary, not sufficient — it enables features, it doesn't create quality",
+ opt:"Machine comprehension and eligibility for rich results. The unit of success is being parsed correctly.",
+ where:["Rich results and answer-box eligibility in Google","Entity disambiguation across AI systems","Anywhere a machine needs to know a price, a date, an author or a Q&A pair"],
+ acc:[
+  {t:"Which types actually matter",b:"<ul><li><b>Organization / Person</b> — the entity backbone. Do this first.</li><li><b>Article</b> with a real <code>author</code> — connects content to a credentialed human.</li><li><b>FAQPage</b> — for genuine question-and-answer content.</li><li><b>HowTo</b> — for real step sequences.</li><li><b>Product</b> — price, availability, reviews. Essential for commercial queries.</li><li><b>BreadcrumbList</b> — cheap, helps structural understanding.</li></ul><p>Everything else is situational. Adding twelve schema types to a thin page does nothing.</p>"},
+  {t:"How to implement it properly",b:"<ol><li>Use <b>JSON-LD</b> in the head. Not microdata, not RDFa.</li><li><b>It must match the visible content.</b> Schema describing text a user can't see is a violation and can cost you eligibility entirely.</li><li>Validate every template with Google's Rich Results Test and the Schema.org validator.</li><li>Deploy at the template level, not page by page, or it will drift.</li><li>Re-validate after every site change. Schema breaks silently.</li></ol>",
+   eg:"<b>Common failure:</b> FAQ schema listing five questions when the page displays two. It validates, then quietly stops earning rich results. Match exactly, always."},
+  {t:"Its real role in GEO",b:"<p>Think of schema as machine-readable evidence about your brand rather than a ranking lever. It doesn't make an AI cite you. It makes sure that when an AI does look, it reads your price, your author and your category correctly instead of guessing.</p>"}
+ ],
+ checks:["Organization or Person schema live sitewide","Article schema with a real named author on content pages","FAQ/HowTo schema only where genuine Q&A or steps exist","All schema is JSON-LD and matches visible text","Every template validated, not just one sample page","Re-validation added to the release checklist"],
+ prompt:"Which template is missing schema entirely? Start there."
+},
+{
+ k:"eeat", tab:"E-E-A-T", h:"E-E-A-T", full:"Experience, Expertise, Authoritativeness, Trust",
+ def:"Google's framework for judging whether a source is credible enough to surface. Not a score in the algorithm — a description of what the systems are trying to approximate.",
+ flag:"[Certain] Real as a quality concept, misleading as a checklist",
+ opt:"Being judged trustworthy enough to cite. The unit of success is credibility.",
+ where:["Quality rater guidelines and, indirectly, ranking systems","Any query where being wrong causes harm — health, money, legal, safety","AI systems deciding which of five sources to quote"],
+ acc:[
+  {t:"How to actually demonstrate it",b:"<ol><li><b>Experience:</b> show you did the thing. Original screenshots, your own test results, dates, methodology. First-hand beats summarised every time.</li><li><b>Expertise:</b> named authors with real, verifiable credentials and a bio that connects them to the topic.</li><li><b>Authoritativeness:</b> earned by others — citations, mentions, being referenced by recognised sources in your field.</li><li><b>Trust:</b> the practical layer. Visible contact details, clear ownership, corrections policy, updated dates that reflect real updates, no dark patterns.</li></ol>",
+   eg:"<b>Concrete difference:</b> \"We tested 14 tools over 6 weeks — here's the scoring rubric and the raw results\" demonstrates experience. \"Here are the 14 best tools\" demonstrates that you can read other listicles."},
+  {t:"Why it matters more for AEO and GEO than for SEO",b:"<p>A ranked list can afford a mediocre result at position 7 — the user picks. A generated answer names one or two sources and implicitly vouches for them. The bar for being that named source is higher, and credibility signals are how systems decide.</p><p>Which is why generic AI-written content underperforms here specifically: it has no experience layer to show.</p>"}
+ ],
+ checks:["Named authors with topic-relevant credentials on every article","At least one piece of genuinely first-hand content published","Methodology stated wherever you publish data","Visible ownership, contact and corrections policy","Updated dates reflect real updates, not a cron job"],
+ prompt:"What can you claim first-hand that a competitor can't? That's your E-E-A-T asset."
+},
+{
+ k:"surfaces", tab:"Answer surfaces", h:"Snippets vs AI Overviews vs Zero-Click", full:"Telling the answer boxes apart",
+ def:"Three things that look similar in a results page but come from different systems, need different work, and are measured differently.",
+ flag:"[Certain] Conflating these is why AEO reporting goes wrong",
+ opt:"Different things — which is exactly the point.",
+ where:["All within the Google results page, plus voice and chat surfaces"],
+ acc:[
+  {t:"The three, distinguished",b:"<ul><li><b>Featured snippet:</b> one source, extracted verbatim, shown in a box above the results. You either own it or you don't. Win it with tight definitions, lists and tables.</li><li><b>AI Overview:</b> a generated summary drawing on several sources with citations. You can be one of many. Win it with entity clarity, extractable answers and corroboration elsewhere.</li><li><b>Zero-click:</b> not a feature at all — an <em>outcome</em>. Any result where the user got what they needed without visiting a site. Caused by snippets, overviews, and plain SERP features like weather and calculators.</li></ul>",
+   eg:"<b>Why it matters for reporting:</b> if you treat zero-click as a feature to optimise for, you'll chase the wrong metric. It's a condition of the environment. The right response is to shift what you measure, not to try to defeat it."},
+  {t:"How to report on this honestly",b:"<ol><li>Split your queries into <b>answer-type</b> (short, factual, likely zero-click) and <b>decision-type</b> (comparison, evaluation, still clicked).</li><li>Measure answer-type queries on impressions and presence. Measure decision-type on clicks and conversion.</li><li>Reporting both against a single traffic number will make a healthy site look like it's declining.</li></ol>"}
+ ],
+ checks:["Queries split into answer-type and decision-type","Different KPIs assigned to each group","Stakeholders briefed that flat clicks with rising impressions isn't failure","Snippet ownership tracked separately from AI Overview presence"],
+ prompt:"Which of your reported 'traffic declines' is actually a surface change?"
+},
+{
+ k:"tracking", tab:"Citation tracking", h:"Citation Tracking", full:"The KPI AEO and GEO actually need",
+ def:"Systematically measuring how often your brand is mentioned, linked or recommended inside AI answers — because rankings can't tell you this.",
+ flag:"[Certain] If you can't measure it you can't manage it, and most teams aren't measuring it",
+ opt:"Visibility you can't see in analytics. The unit of success is citation share over time.",
+ where:["ChatGPT, Perplexity, Gemini, Claude, Google AI Mode","Anywhere a model answers on behalf of your category"],
+ acc:[
+  {t:"How to build the tracking, free",b:"<ol><li><b>Write 20 prompts</b> a real buyer would type. Mix: category questions (\u201cbest X for Y\u201d), brand questions (\u201cwhat does [you] do\u201d), comparison questions (\u201c[you] vs [competitor]\u201d), problem questions (\u201chow do I fix Z\u201d).</li><li><b>Freeze the wording.</b> Changing a prompt resets your trend line.</li><li><b>Run monthly</b>, same day of month, logged out, across 4 platforms.</li><li><b>Log five columns:</b> mentioned (y/n), linked (y/n), described correctly (y/n), competitors named, date.</li><li><b>Read the trend, never the run.</b> Outputs vary between identical prompts, so a single result means nothing.</li></ol>",
+   eg:"<b>Your headline metric:</b> citation share = the share of your 20 prompts where you appear, per platform. Watching this go from 3/20 to 8/20 over two quarters is a real result. A single good answer is not."},
+  {t:"What to correlate it against",b:"<p>Log what you shipped each month alongside the score — content updates, PR placements, schema changes, third-party mentions. Without that, you'll have a trend line and no idea what moved it.</p><p>This is also the honest guardrail against agencies selling GEO retainers: if nobody baselined your citation share before the engagement, nobody can prove it improved.</p>"}
+ ],
+ checks:["20 prompts written and frozen","Baseline run completed and dated","Monthly recurrence in someone's calendar with a named owner","Shipping log kept alongside the scores","Citation share reported to stakeholders next to rankings"],
+ prompt:"What's your baseline? Run it now and paste the number here."
+},
+{
+ k:"llms", tab:"llms.txt", h:"llms.txt", full:"Machine-readable site index",
+ def:"A markdown file at <code>/llms.txt</code> listing your key pages, so an AI agent can read your site without parsing your front-end.",
+ flag:"[Certain] Overhyped as an SEO play. Useful as an agent-routing layer.",
+ flagWarn:true,
+ opt:"Agent comprehension. It is not a ranking lever and there's no good evidence it is one.",
+ where:["AI coding agents and documentation tooling — where it genuinely gets used","Developer products and docs sites","Rarely the AI search crawlers, despite the marketing"],
+ acc:[
+  {t:"What the evidence actually says",b:"<ul><li>A Search Engine Land study tracked 10 sites through implementation: 8 saw no measurable change, 1 declined, and the 2 that rose had other campaigns running at the same time.</li><li>Log analysis across 500M+ AI bot events found search crawlers overwhelmingly skip the file and crawl HTML directly.</li><li>Google's Gary Illyes confirmed Google doesn't support it; John Mueller compared it to the keywords meta tag.</li><li>Adoption has stalled around 8–10% of sites after roughly eighteen months of discussion.</li></ul>",
+   eg:"<b>The honest position:</b> ship it, because it's an hour of work and genuinely helps agents route your site. Don't count it as AI visibility work, don't let it displace AEO effort, and don't pay anyone a retainer for it."},
+  {t:"How to implement it",b:"<ol><li>Markdown file at your site root: <code>/llms.txt</code>.</li><li>Open with your site name and a one-paragraph description of what you do.</li><li>Then linked sections — docs, products, key guides — each link with a short description of what's there.</li><li>Where feasible, link to clean markdown versions of those pages.</li><li>Keep crawler <em>permissions</em> in <code>robots.txt</code>. llms.txt is not an access control and never was.</li><li>Regenerate it after any significant site restructure.</li></ol>"},
+  {t:"Where crawler control actually belongs",b:"<p>The providers run separate bots for separate jobs, and you can allow or block them independently in robots.txt. Training bots and search bots are not the same thing — blocking one doesn't block the other. If you want to be cited in AI answers but not used for training, that distinction is the whole game, so set those rules deliberately rather than copying a snippet.</p>"}
+ ],
+ checks:["/llms.txt exists and is valid markdown","robots.txt rules set deliberately per bot, training vs search separated","Nobody counts this as the AI visibility strategy","Regeneration added to the site-restructure checklist"],
+ prompt:"Have you deliberately decided your training-vs-search crawler policy? Write it down."
+},
+{
+ k:"gso", tab:"GSO", h:"GSO", full:"Generative Search Optimization",
+ def:"A broader label for optimising for generative search experiences. In practice: the union of AEO and GEO under a third name.",
+ flag:"[Guessing] A label collision, not a distinct discipline",
+ flagWarn:true,
+ opt:"Nothing that AEO and GEO don't already cover.",
+ where:["Vendor decks and agency positioning, mostly"],
+ acc:[
+  {t:"How to handle the term",b:"<p>You'll see GSO used interchangeably with GEO across articles, sometimes as an umbrella covering both AEO and GEO. The tactics underneath are identical: answer-ready content plus citation-worthy authority.</p><p>Practical guidance: know the term so you're not caught out in a meeting, use whichever label your organisation already uses, and don't build a separate workstream for it.</p>",
+   eg:"<b>Useful test for any new acronym:</b> does it require a tactic the existing terms don't already cover? If not, it's a label, not a discipline. Applying that test in the meeting is worth more than memorising the acronym."}
+ ],
+ checks:["You can explain why GSO doesn't need its own workstream","Your team has agreed on one vocabulary and stuck to it"],
+ prompt:"Which acronyms are in use across your org? Pick one set and standardise."
+},
+{
+ k:"aao", tab:"AAO", h:"AAO", full:"Answer Action Optimization",
+ def:"An emerging term for optimising the <em>action</em> that follows an answer — book, buy, compare — inside AI and answer interfaces.",
+ flag:"[Guessing] Barely-established term. The underlying idea is sound; the acronym isn't standard.",
+ flagWarn:true,
+ opt:"Conversion from an answer surface rather than a click-through.",
+ where:["Agentic checkout and booking flows","Product and pricing queries answered in-interface"],
+ acc:[
+  {t:"The real idea underneath the label",b:"<p>Ignore the acronym; the underlying shift is worth planning for. As assistants move from answering to acting, the question becomes whether an agent can complete a transaction with you, not just describe you.</p><ol><li><b>Map intent to action.</b> For each answer you want to win, name what the user should do next.</li><li><b>Make the action machine-accessible.</b> Product schema with real prices and availability, stable deep links, booking endpoints that aren't buried behind a JS-only flow.</li><li><b>Check an agent can complete it.</b> If your checkout needs six client-side steps, an agent can't finish it and will route to a competitor that it can.</li></ol>",
+   eg:"<b>[Likely] Worth watching, not worth restructuring for yet.</b> Do the cheap parts — accurate product schema, stable deep links, a non-JS-dependent path to the key action. Skip anything a vendor prices as a discipline."}
+ ],
+ checks:["Each priority answer has a named next action","Product/pricing schema accurate and current","Key actions reachable without a JS-only flow","Someone has tried completing your core action via an AI agent"],
+ prompt:"Can an agent buy from you or book you today? Test it and note where it breaks."
+}
+];
+
+/* ============ storage ============ */
+const KEY = "btb-ai-search-session";
+const store = (()=>{
+  let mem = {};
+  const hasLS = (()=>{ try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); return true; }catch(e){ return false; } })();
+  return {
+    async load(){
+      try{ if(window.storage){ const r = await window.storage.get(KEY); if(r&&r.value) return JSON.parse(r.value); } }catch(e){}
+      if(hasLS){ try{ const v = localStorage.getItem(KEY); if(v) return JSON.parse(v); }catch(e){} }
+      return mem;
+    },
+    async save(d){
+      mem = d;
+      try{ if(window.storage){ await window.storage.set(KEY, JSON.stringify(d)); return "saved"; } }catch(e){}
+      if(hasLS){ try{ localStorage.setItem(KEY, JSON.stringify(d)); return "saved"; }catch(e){} }
+      return "session";
+    },
+    async clear(){
+      mem = {};
+      try{ if(window.storage) await window.storage.delete(KEY); }catch(e){}
+      if(hasLS){ try{ localStorage.removeItem(KEY); }catch(e){} }
+    }
+  };
+})();
+let DATA = {checks:{}, notes:{}, slide:0};
+
+/* ============ build ============ */
+const rail = document.getElementById('rail'), slides = document.getElementById('slides');
+T.forEach((t,i)=>{
+  const b = document.createElement('button');
+  b.className='tab'; b.type='button'; b.role='tab'; b.dataset.i=i;
+  b.textContent = t.tab;
+  b.setAttribute('aria-selected', i===0);
+  rail.appendChild(b);
+
+  const s = document.createElement('section');
+  s.className='slide'+(i===0?' on':''); s.dataset.i=i;
+  s.innerHTML = `
+    <p class="count">${String(i+1).padStart(2,'0')} / ${String(T.length).padStart(2,'0')}</p>
+    <h2>${t.h}</h2>
+    <p class="full">${t.full}</p>
+    <p class="def">${t.def}</p>
+    <span class="flag${t.flagWarn?' warn':''}">${t.flag}</span>
+    <div class="pair">
+      <div class="box"><h3>What it optimises for</h3><p>${t.opt}</p></div>
+      <div class="box"><h3>Where it shows up</h3><ul>${t.where.map(w=>`<li>${w}</li>`).join('')}</ul></div>
+    </div>
+    ${t.acc.map(a=>`<details><summary><span class="mark">+</span>${a.t}</summary>
+       <div class="dbody">${a.b}${a.eg?`<div class="eg">${a.eg}</div>`:''}</div></details>`).join('')}
+    <div class="work">
+      <h3>Your checklist</h3>
+      <p class="sub">Tick what's genuinely done, not what's planned.</p>
+      ${t.checks.map((c,j)=>`<label><input type="checkbox" data-k="${t.k}-${j}"><span>${c}</span></label>`).join('')}
+      <p class="tlabel">Working note</p>
+      <textarea data-n="${t.k}" placeholder="${t.prompt}"></textarea>
+    </div>
+    <div class="nav">
+      <button class="btn" data-go="${i-1}" ${i===0?'disabled':''}>\u2190 Previous</button>
+      <button class="btn solid" data-go="${i+1}" ${i===T.length-1?'disabled':''}>Next \u2192</button>
+    </div>`;
+  slides.appendChild(s);
+});
+
+/* ============ interaction ============ */
+function show(i){
+  i = Math.max(0, Math.min(T.length-1, i));
+  document.querySelectorAll('.slide').forEach(s=>s.classList.toggle('on', +s.dataset.i===i));
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected', +t.dataset.i===i));
+  const tab = rail.children[i];
+  if(tab) tab.scrollIntoView({block:'nearest', inline:'center'});
+  window.scrollTo({top:0});
+  DATA.slide = i; queueSave();
+}
+rail.addEventListener('click', e=>{ const t=e.target.closest('.tab'); if(t) show(+t.dataset.i); });
+slides.addEventListener('click', e=>{ const b=e.target.closest('[data-go]'); if(b && !b.disabled) show(+b.dataset.go); });
+
+const boxes = [...document.querySelectorAll('.work input[type=checkbox]')];
+const notes = [...document.querySelectorAll('textarea')];
+let timer=null;
+function queueSave(){ clearTimeout(timer); timer=setTimeout(async()=>{
+  const r = await store.save(DATA);
+  const el = document.getElementById('saveState');
+  el.textContent = r==="saved" ? "Progress saved \u2014 come back any time" : "Progress kept for this session only";
+},400); }
+
+const MSGS=[
+ "Nothing ticked yet. Work top to bottom \u2014 the later layers depend on the earlier ones.",
+ "Foundations forming. Finish SEO and AEO before you spend anything on GEO.",
+ "Halfway. This is where most teams stop, and it's exactly where the citation gap opens.",
+ "Strong. Now find the two unticked boxes with the worst effort-to-impact ratio and cut them.",
+ "Full stack covered. Re-run this quarterly \u2014 the surfaces change faster than the tactics."
+];
+function update(){
+  const n = boxes.filter(b=>b.checked).length;
+  document.getElementById('num').textContent = n+"/"+boxes.length;
+  document.getElementById('fill').style.width = (n/boxes.length*100)+"%";
+  document.getElementById('msg').textContent = MSGS[Math.min(Math.floor(n/boxes.length*4),4)];
+  T.forEach((t,i)=>{
+    const total = t.checks.length;
+    const done = t.checks.filter((c,j)=>DATA.checks[t.k+"-"+j]).length;
+    rail.children[i].classList.toggle('done', done===total && total>0);
+  });
+}
+boxes.forEach(b=>b.addEventListener('change',()=>{ DATA.checks[b.dataset.k]=b.checked; update(); queueSave(); }));
+notes.forEach(t=>t.addEventListener('input',()=>{ DATA.notes[t.dataset.n]=t.value; queueSave(); }));
+
+document.getElementById('reset').addEventListener('click', async ()=>{
+  DATA={checks:{},notes:{},slide:0};
+  boxes.forEach(b=>b.checked=false); notes.forEach(t=>t.value="");
+  await store.clear(); update(); show(0);
+});
+
+document.getElementById('copy').addEventListener('click', ()=>{
+  let out = "AI SEARCH VISIBILITY AUDIT\n" + new Date().toDateString() + "\n\n";
+  T.forEach(t=>{
+    const done = t.checks.filter((c,j)=>DATA.checks[t.k+"-"+j]);
+    const open = t.checks.filter((c,j)=>!DATA.checks[t.k+"-"+j]);
+    out += "## " + t.h + " \u2014 " + done.length + "/" + t.checks.length + "\n";
+    if(open.length) out += open.map(c=>"  [ ] "+c).join("\n") + "\n";
+    if(DATA.notes[t.k]) out += "  NOTE: " + DATA.notes[t.k] + "\n";
+    out += "\n";
+  });
+  const btn = document.getElementById('copy');
+  const done = ()=>{ btn.textContent="Copied"; setTimeout(()=>btn.textContent="Copy my audit",1600); };
+  if(navigator.clipboard) navigator.clipboard.writeText(out).then(done).catch(()=>fallback(out,done));
+  else fallback(out,done);
+});
+function fallback(text, cb){
+  const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); cb(); }catch(e){ alert("Copy failed \u2014 select the text manually."); }
+  document.body.removeChild(ta);
+}
+
+document.addEventListener('keydown', e=>{
+  if(e.target.matches('textarea,input')) return;
+  const cur = T.findIndex((t,i)=>document.querySelector('.slide[data-i="'+i+'"]').classList.contains('on'));
+  if(e.key==='ArrowRight') show(cur+1);
+  if(e.key==='ArrowLeft') show(cur-1);
+});
+
+/* ============ restore ============ */
+(async()=>{
+  const saved = await store.load();
+  if(saved && (saved.checks||saved.notes)){
+    DATA = {checks:saved.checks||{}, notes:saved.notes||{}, slide:saved.slide||0};
+    boxes.forEach(b=>{ if(DATA.checks[b.dataset.k]) b.checked=true; });
+    notes.forEach(t=>{ if(DATA.notes[t.dataset.n]) t.value=DATA.notes[t.dataset.n]; });
+    if(DATA.slide) show(DATA.slide);
+  }
+  update();
+})();
+</script>
+</body>
+</html>
